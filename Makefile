@@ -1,7 +1,7 @@
 ################################################################################
 #
 # QCA HyFi QDISC for rising priority of local managed protocol.
-# Copyright (C) 2013 Qualcomm Atheros, Inc. - modified from net/sched/sch_generic.c.
+# Copyright (c) 2013 The Linux Foundation. All rights reserved.- modified from net/sched/sch_generic.c.
 #
 #		This program is free software; you can redistribute it and/or
 #		modify it under the terms of the GNU General Public License
