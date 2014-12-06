@@ -157,10 +157,16 @@ static int hyfi_pfifo_fast_dump(struct Qdisc *qdisc, struct sk_buff *skb)
 	struct tc_prio_qopt opt = { .bands = PFIFO_FAST_BANDS };
 
 	memcpy(&opt.priomap, prio2band, TC_PRIO_MAX + 1);
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0))
+	nla_put(skb, TCA_OPTIONS, sizeof(opt), &opt);
+#else
 	NLA_PUT(skb, TCA_OPTIONS, sizeof(opt), &opt);
+#endif
 	return skb->len;
 
+#if (LINUX_VERSION_CODE < KERNEL_VERSION(3, 5, 0))
 nla_put_failure:
+#endif
 	return -1;
 }
 
@@ -248,7 +254,11 @@ static inline int hyfi_qdisc_exclude_ifs(struct net_device *dev)
 
 static int hyfi_qdisc_event(struct notifier_block *unused, unsigned long event, void *ptr)
 {
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0))
+    struct net_device *dev = netdev_notifier_info_to_dev(ptr);
+#else
     struct net_device *dev = ptr;
+#endif
 
     if (!dev->tx_queue_len)
         return NOTIFY_DONE;
@@ -266,6 +276,37 @@ struct notifier_block hyfi_qdisc_notifier = {
     .notifier_call = hyfi_qdisc_event
 };
 
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 3, 10))
+static int show_hyfi_enable(struct seq_file *m, void *v)
+{
+	return seq_printf(m, "%d\n", hyfi_qdisc_enable);
+}
+
+static ssize_t hyfi_write_proc(struct file *file, const char __user *buffer,
+                             size_t count, loff_t *ppos)
+{
+	unsigned long val;
+	int err = kstrtoul_from_user(buffer, count, 0, &val);
+	if (err)
+		return err;
+	hyfi_qdisc_enable = !!val;
+	return count;
+}
+
+static int hyfi_open_proc(struct inode *inode, struct file *file)
+{
+	return single_open(file, show_hyfi_enable, NULL);
+}
+
+static const struct file_operations fops = {
+	.open = hyfi_open_proc,
+	.read = seq_read,
+	.llseek = seq_lseek,
+	.write = hyfi_write_proc,
+	.release = single_release,
+};
+#else
 static int hyfi_read_proc(char *page, char **start, off_t off, int count, int *eof, void *data)
 {
 	return sprintf(page, "%d\n", hyfi_qdisc_enable);
@@ -282,18 +323,26 @@ static int hyfi_write_proc(struct file *file, const char *buf, unsigned long cou
 
     return count;
 }
+#endif
 
 static int hyfi_qdisc_proc_entry_create(void)
 {
 	if (!(hyfi_proc_entry = proc_mkdir("hyfi", NULL)))
 		return -ENOENT;
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 3, 10))
+	if (!(hyfi_qdisc_entry = proc_create("qdisc_enable",
+                    S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH, hyfi_proc_entry, &fops)))
+		return -ENOENT;
+#else
 	if (!(hyfi_qdisc_entry = create_proc_entry("qdisc_enable", 
                     S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH, hyfi_proc_entry)))
 		return -ENOENT;
 
 	hyfi_qdisc_entry->write_proc = hyfi_write_proc;
 	hyfi_qdisc_entry->read_proc = hyfi_read_proc;
+#endif
+
 
     return 0;
 }
