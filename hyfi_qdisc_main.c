@@ -280,7 +280,8 @@ struct notifier_block hyfi_qdisc_notifier = {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 3, 10))
 static int show_hyfi_enable(struct seq_file *m, void *v)
 {
-	return seq_printf(m, "%d\n", hyfi_qdisc_enable);
+	seq_printf(m, "%d\n", hyfi_qdisc_enable);
+	return 0;
 }
 
 static ssize_t hyfi_write_proc(struct file *file, const char __user *buffer,
