@@ -1,10 +1,14 @@
 /*
- * Copyright (c) 2013 The Linux Foundation. All rights reserved.- modified from net/sched/sch_generic.c.
+ * Copyright (c) 2013,2017 The Linux Foundation. All rights reserved.
  *
  *		This program is free software; you can redistribute it and/or
  *		modify it under the terms of the GNU General Public License
  *		and version 2 as published by the Free Software Foundation.
  *
+ *
+ *    Authors:  Alexey Kuznetsov, <kuznet@ms2.inr.ac.ru>
+ *              Jamal Hadi Salim, <hadi@cyberus.ca> 990601
+ *              - Ingress support
  */
 
 #include <linux/bitops.h>
@@ -249,7 +253,11 @@ static void hyfi_qdisc_add(struct net_device *dev)
 
 static inline int hyfi_qdisc_exclude_ifs(struct net_device *dev)
 {
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 3, 0))
+    return (!strncmp(dev->name, "wifi", 4)||(dev->priv_flags & IFF_NO_QUEUE));
+#else
     return (!strncmp(dev->name, "wifi", 4));
+#endif
 }
 
 static int hyfi_qdisc_event(struct notifier_block *unused, unsigned long event, void *ptr)
