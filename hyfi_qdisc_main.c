@@ -310,8 +310,7 @@ static const struct file_operations fops = {
 #else
 static int hyfi_read_proc(char *page, char **start, off_t off, int count, int *eof, void *data)
 {
-	/* the buf size is big enough for 0 or 1 plug \n */
-	return snprintf(page, 3, "%d\n", hyfi_qdisc_enable);
+	return sprintf(page, "%d\n", hyfi_qdisc_enable);
 }
 
 static int hyfi_write_proc(struct file *file, const char *buf, unsigned long count, void *data)
